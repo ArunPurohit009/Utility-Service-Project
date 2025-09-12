@@ -17,7 +17,7 @@ app.use(express.json());
 app.use('/api/v1/user' , userRoutes)
 app.use('/api/v1/booking' , userBooking)
 app.use('/api/v1/profile' , userProfile)
-app.use('/api/v1/utiltiy' , userUtility)
+app.use('/api/v1/utility' , userUtility)
 
 app.use('/' , (req , res) => {
     res.status(200).json({
@@ -31,26 +31,32 @@ app.listen(PORT , () => {
 
 database.dbConnect();
 
-(async () => {
+app.listen(PORT, async () => {
+  console.log(`🚀 Server running on port ${PORT}`);
+
   try {
     await database.sequelize.authenticate();
     console.log('✅ Sequelize connected to PostgreSQL successfully!');
 
-    await database.sequelize.sync({ alter: true }); // Use force: true to drop & recreate
+    await database.sequelize.sync({ alter: true }); 
     console.log('✅ Tables created/updated');
 
-    // OPTIONAL: create a test user
-    const user = await User.create({
-      username: 'superadmin',
-      password: 'test1234',
-      role: 'super_admin',
-    });
-
-    console.log('🧑 User created:', user.username);
-
+    // (Optional) Create a test user in dev mode
+    if (process.env.NODE_ENV !== "production") {
+      const [user, created] = await User.findOrCreate({
+        where: { username: "superadmin" },
+        defaults: {
+          password: "test1234",
+          role: "super_admin",
+        }
+      });
+      if (created) {
+        console.log('🧑 Test user created:', user.username);
+      } else {
+        console.log('ℹ️ Test user already exists');
+      }
+    }
   } catch (error) {
     console.error('❌ Sequelize PostgreSQL connection failed:', error);
-  } finally {
-    await database.sequelize.close();
   }
-})();
+});
